@@ -51,7 +51,12 @@ class LFSR:
         return bitstream
 
 
-key = b"4113049143048901"
-seed = sha256()
-seed.update(key)
-lfsr = LFSR(int(seed.hexdigest(), 16))
+def setUpPrng(keyValue):
+    if not isinstance(keyValue, str):
+        raise TypeError("Key must be a string")
+
+    key = keyValue.encode("utf-8")
+    seed = sha256()
+    seed.update(key)
+    global lfsr
+    lfsr = LFSR(int(seed.hexdigest(), 16))
