@@ -1,12 +1,15 @@
+from hashlib import sha256
+
+
 # Why make a class? To store the state of the seed after we modify it
 class LFSR:
     def __init__(self, seed, registerSize=64):
         self.REGISTER_SIZE = registerSize
 
         # Validate the seed
+        self.seed = seed & ((2 ** self.REGISTER_SIZE) - 1)  # Make sure that the seed is NOT wider than the register
         if not isinstance(seed, int):
             raise TypeError("Seed must be an integer")
-        self.seed = seed & ((2 ** self.REGISTER_SIZE) - 1)  # Make sure that the seed is NOT wider than the register
         if seed <= 0:
             raise TypeError("Seed must be a positive integer")
 
@@ -46,3 +49,9 @@ class LFSR:
             numOfChips = numOfChips - 1
 
         return bitstream
+
+
+key = b"4113049143048901"
+seed = sha256()
+seed.update(key)
+lfsr = LFSR(int(seed.hexdigest(), 16))
