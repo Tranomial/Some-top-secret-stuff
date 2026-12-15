@@ -6,7 +6,7 @@ import prng
 
 DEFAULT_SPREADING_FACTOR = 8192  # audio samples allocated to each message bit
 DEFAULT_ALPHA = 0.02
-CHIP_REPEAT = 6
+CHIP_REPEAT = 8
 
 
 def block_starts(sample_count, bit_count, key, spreading_factor):

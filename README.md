@@ -6,16 +6,14 @@ Embeds a UTF-8 message (up to 128 bytes) in a 16-bit PCM WAV using a keyed LFSR 
 
 Requires Python 3.14+ and NumPy. From the project directory:
 
-```sh
-python3 main.py --input song.wav --output stego_audio.wav --message "HI" --key "shared secret"
+```powershell
+py main.py --input song.wav --output stego_audio.wav --message "HI" --key "my_secret_key" --spreading-factor 8192 --alpha 0.02
 ```
 
-The command encodes, blindly decodes, checks the recovered text, and prints an evaluation report. The defaults use 8192 audio samples per framed message bit, six audio samples per PRN chip, and embedding strength 0.02. All options can be set explicitly:
+The command encodes, blindly decodes, checks the recovered text, and prints an evaluation report. The defaults use 8192 audio samples per framed message bit, eight audio samples per PRN chip, and embedding strength 0.02. All options can be set explicitly. This single-line command works in PowerShell:
 
-```sh
-python3 main.py --input song.wav --output stego_audio.wav \
-  --message "secret text" --key "shared secret" \
-  --spreading-factor 8192 --alpha 0.02
+```powershell
+py main.py --input song.wav --output stego_audio.wav --message "HI" --key "my_secret_key" --spreading-factor 8192 --alpha 0.02
 ```
 
 `evaluation.py` calculates SNR and BER and applies a hand-coded second-order 15 kHz Butterworth low-pass filter. MP3 testing at 128 kbps runs when `ffmpeg` is installed. The evaluator reports MP3 as not tested when it is unavailable.
