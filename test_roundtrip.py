@@ -1,6 +1,34 @@
 
 """Extended end-to-end tests for audio steganography."""
-
+# =================================================================
+#                      FINAL REPORT
+# =================================================================
+# Total tests:       1632
+# Passed:            1457
+# Failed:            175
+# Exact success:     89.28%
+# Average accuracy:  94.62%
+# =================================================================
+#
+# ACCURACY BY CONFIGURATION
+# SF= 4096 ALPHA=0.040 Accuracy= 99.82% Exact=90/96
+# SF= 4096 ALPHA=0.060 Accuracy=100.00% Exact=96/96
+# SF= 4096 ALPHA=0.080 Accuracy=100.00% Exact=96/96
+# SF= 8192 ALPHA=0.020 Accuracy= 89.81% Exact=43/96
+# SF= 8192 ALPHA=0.025 Accuracy= 99.70% Exact=80/96
+# SF= 8192 ALPHA=0.030 Accuracy=100.00% Exact=96/96
+# SF= 8192 ALPHA=0.035 Accuracy=100.00% Exact=96/96
+# SF= 8192 ALPHA=0.040 Accuracy=100.00% Exact=96/96
+# SF= 8192 ALPHA=0.045 Accuracy=100.00% Exact=96/96
+# SF= 8192 ALPHA=0.050 Accuracy=100.00% Exact=96/96
+# SF=16384 ALPHA=0.015 Accuracy= 94.25% Exact=70/96
+# SF=16384 ALPHA=0.020 Accuracy=100.00% Exact=96/96
+# SF=16384 ALPHA=0.025 Accuracy=100.00% Exact=96/96
+# SF=16384 ALPHA=0.030 Accuracy=100.00% Exact=96/96
+# SF=32768 ALPHA=0.015 Accuracy= 74.95% Exact=70/96
+# SF=32768 ALPHA=0.020 Accuracy= 75.00% Exact=72/96
+# SF=32768 ALPHA=0.030 Accuracy= 75.00% Exact=72/96
+# =================================================================
 import argparse
 import tempfile
 from pathlib import Path

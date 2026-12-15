@@ -4,8 +4,8 @@ import audio
 import message
 import prng
 
-DEFAULT_SPREADING_FACTOR = 8192  # audio samples allocated to each message bit
-DEFAULT_ALPHA = 0.02
+DEFAULT_SPREADING_FACTOR = 8192 # audio samples allocated to each message bit
+DEFAULT_ALPHA = 0.040
 CHIP_REPEAT = 8
 
 
