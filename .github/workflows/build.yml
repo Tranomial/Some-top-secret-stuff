@@ -95,16 +95,13 @@ jobs:
             --noconfirm \
             --onefile \
             --name "secret-stuff-${{ matrix.platform }}-${{ matrix.arch }}" \
-            --collect-all numpy \
-            --add-binary "./ffmpeg/*:." \
             main.py
-
+      # --add-binary "./ffmpeg/*:." \
       # Verify build
       - name: Verify executable
         shell: bash
         run: |
           ls -lah dist/
-
 
       # Smoke test: Run the actual executable
       - name: Test executable (FFmpeg + Encode)
