@@ -3,7 +3,9 @@
 import math
 import shutil
 import subprocess
+import sys
 import tempfile
+import utils
 from pathlib import Path
 
 import audio
@@ -82,7 +84,10 @@ def evaluate(original_path, stego_path, expected_text, key,
         recovered = message.create_frame(filtered_text)
         result["low_pass_15khz_ber"] = calculate_ber(expected_bits, recovered)
 
-        ffmpeg = shutil.which("ffmpeg")
+        is_pyinstaller = getattr(sys, "frozen", False)
+
+        ffmpeg_name = "ffmpeg.exe" if sys.platform == "win32" else "ffmpeg"
+        ffmpeg = str(utils.resource_path(ffmpeg_name)) if is_pyinstaller else shutil.which("ffmpeg")
         if ffmpeg:
             mp3_path = Path(temporary_directory) / "compressed.mp3"
             roundtrip_path = Path(temporary_directory) / "roundtrip.wav"
