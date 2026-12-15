@@ -1,4 +1,3 @@
-
 name: Build Executables
 
 on:
@@ -27,9 +26,11 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
+      # Checkout
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Python environment
       - name: Setup uv
         uses: astral-sh/setup-uv@v6
         with:
@@ -43,30 +44,49 @@ jobs:
       # Windows FFmpeg
       - name: Install FFmpeg (Windows)
         if: runner.os == 'Windows'
-        run: choco install ffmpeg-full -y --no-progress
-
-      - name: Bundle FFmpeg (Windows)
-        if: runner.os == 'Windows'
-        shell: bash
+        shell: pwsh
         run: |
-          mkdir -p ffmpeg
-          cp "$(which ffmpeg)" ffmpeg/
-          cp "$(dirname "$(which ffmpeg)")"/*.dll ffmpeg/ 2>/dev/null || true
+          Invoke-WebRequest `
+            -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" `
+            -OutFile ffmpeg.zip
+
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-temp
+
+          $ffmpeg = Get-ChildItem ffmpeg-temp -Recurse -Filter ffmpeg.exe |
+            Select-Object -First 1
+
+          if (-not $ffmpeg) {
+            throw "FFmpeg executable not found!"
+          }
+
+          New-Item -ItemType Directory -Force -Path ffmpeg | Out-Null
+
+          Copy-Item $ffmpeg.FullName ffmpeg/
+
+          Get-ChildItem $ffmpeg.DirectoryName -Filter *.dll |
+            Copy-Item -Destination ffmpeg/
+
+          if (-not (Test-Path "ffmpeg/ffmpeg.exe")) {
+            throw "FFmpeg bundling failed!"
+          }
+
+          ./ffmpeg/ffmpeg.exe -version
 
       # macOS FFmpeg
       - name: Install FFmpeg (macOS)
         if: runner.os == 'macOS'
-        run: brew install ffmpeg
-
-      - name: Bundle FFmpeg (macOS)
-        if: runner.os == 'macOS'
-        shell: bash
         run: |
+          brew install ffmpeg
+
           mkdir -p ffmpeg
+
           cp "$(which ffmpeg)" ffmpeg/
+
           chmod +x ffmpeg/ffmpeg
 
-      # Build
+          ffmpeg/ffmpeg -version
+
+      # Build executable
       - name: Build executable
         shell: bash
         run: |
@@ -79,16 +99,64 @@ jobs:
             --add-binary "./ffmpeg/*:." \
             main.py
 
-      # Artifacts
+      # Verify build
+      - name: Verify executable
+        shell: bash
+        run: |
+          ls -lah dist/
+
+
+      # Smoke test: Run the actual executable
+      - name: Test executable (FFmpeg + Encode)
+        shell: bash
+        run: |
+          set -e
+
+          echo "========== LOCATING EXECUTABLE =========="
+
+          EXE="dist/secret-stuff-${{ matrix.platform }}-${{ matrix.arch }}"
+
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            EXE="${EXE}.exe"
+          fi
+
+          if [[ ! -f "$EXE" ]]; then
+            echo "ERROR: Executable not found: $EXE"
+            exit 1
+          fi
+
+          echo "Executable: $EXE"
+          ls -lh "$EXE"
+
+          echo "========== TESTING FFMPEG + ENCODING =========="
+
+          "$EXE" encode \
+            --input song.wav \
+            --output stego.wav \
+            --message "Hello World"
+
+          echo "========== VERIFYING OUTPUT =========="
+
+          if [[ ! -s stego.wav ]]; then
+            echo "ERROR: stego.wav was not created or is empty!"
+            exit 1
+          fi
+
+          ls -lh song.wav stego.wav
+
+          echo "========== SMOKE TEST PASSED =========="
+      # Upload artifacts
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: secret-stuff-${{ matrix.platform }}-${{ matrix.arch }}
           path: dist/*
+          if-no-files-found: error
 
-      # GitHub Release
+      # Publish GitHub Release
       - name: Publish Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
+          fail_on_unmatched_files: true
