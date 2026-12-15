@@ -86,8 +86,7 @@ def evaluate(original_path, stego_path, expected_text, key,
 
         is_pyinstaller = getattr(sys, "frozen", False)
 
-        ffmpeg_name = "ffmpeg.exe" if sys.platform == "win32" else "ffmpeg"
-        ffmpeg = str(utils.resource_path(ffmpeg_name)) if is_pyinstaller else shutil.which("ffmpeg")
+        ffmpeg = utils.get_ffmpeg_path() if is_pyinstaller else shutil.which("ffmpeg")
         if ffmpeg:
             mp3_path = Path(temporary_directory) / "compressed.mp3"
             roundtrip_path = Path(temporary_directory) / "roundtrip.wav"

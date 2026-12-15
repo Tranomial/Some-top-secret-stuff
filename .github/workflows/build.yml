@@ -19,12 +19,10 @@ jobs:
           - os: windows-latest
             platform: windows
             arch: x64
-            ffmpeg: ffmpeg.exe
 
           - os: macos-latest
             platform: macos
             arch: arm64
-            ffmpeg: ffmpeg
 
     runs-on: ${{ matrix.os }}
 
@@ -42,11 +40,12 @@ jobs:
           uv sync --frozen
           uv pip install --python .venv pyinstaller
 
+      # Windows FFmpeg
       - name: Install FFmpeg (Windows)
         if: runner.os == 'Windows'
         run: choco install ffmpeg-full -y --no-progress
 
-      - name: Copy FFmpeg (Windows)
+      - name: Bundle FFmpeg (Windows)
         if: runner.os == 'Windows'
         shell: bash
         run: |
@@ -54,20 +53,24 @@ jobs:
           cp "$(which ffmpeg)" ffmpeg/
           cp "$(dirname "$(which ffmpeg)")"/*.dll ffmpeg/ 2>/dev/null || true
 
+      # macOS FFmpeg
       - name: Install FFmpeg (macOS)
         if: runner.os == 'macOS'
         run: brew install ffmpeg
 
-      - name: Copy FFmpeg
+      - name: Bundle FFmpeg (macOS)
+        if: runner.os == 'macOS'
         shell: bash
         run: |
-          cp "$(which ffmpeg)" "./${{ matrix.ffmpeg }}"
-          chmod +x "./${{ matrix.ffmpeg }}"
+          mkdir -p ffmpeg
+          cp "$(which ffmpeg)" ffmpeg/
+          chmod +x ffmpeg/ffmpeg
 
+      # Build
       - name: Build executable
         shell: bash
         run: |
-          pyinstaller \
+          uv run pyinstaller \
             --clean \
             --noconfirm \
             --onefile \
@@ -76,12 +79,14 @@ jobs:
             --add-binary "./ffmpeg/*:." \
             main.py
 
+      # Artifacts
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: secret-stuff-${{ matrix.platform }}-${{ matrix.arch }}
           path: dist/*
 
+      # GitHub Release
       - name: Publish Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
