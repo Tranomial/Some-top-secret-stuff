@@ -44,7 +44,15 @@ jobs:
 
       - name: Install FFmpeg (Windows)
         if: runner.os == 'Windows'
-        run: choco install ffmpeg -y --no-progress
+        run: choco install ffmpeg-full -y --no-progress
+
+      - name: Copy FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          mkdir -p ffmpeg
+          cp "$(which ffmpeg)" ffmpeg/
+          cp "$(dirname "$(which ffmpeg)")"/*.dll ffmpeg/ 2>/dev/null || true
 
       - name: Install FFmpeg (macOS)
         if: runner.os == 'macOS'
@@ -59,14 +67,13 @@ jobs:
       - name: Build executable
         shell: bash
         run: |
-          uv run pyinstaller \
+          pyinstaller \
             --clean \
             --noconfirm \
             --onefile \
             --name "secret-stuff-${{ matrix.platform }}-${{ matrix.arch }}" \
             --collect-all numpy \
-            --hidden-import wave \
-            --add-binary "./${{ matrix.ffmpeg }}:." \
+            --add-binary "./ffmpeg/*:." \
             main.py
 
       - name: Upload artifact
