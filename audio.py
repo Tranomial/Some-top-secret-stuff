@@ -1,5 +1,6 @@
-import numpy as np
+import sys
 import wave
+from array import array
 
 maxPosition = 32767
 minPosition = -32768
@@ -17,26 +18,68 @@ def load_wav(path):
     if not raw:
         raise ValueError("the file has no audio")
 
-    samples = np.frombuffer(raw, dtype="<i2").reshape(-1, channels)
-    return samples.astype(np.float64) / scale, rate
+    bytesArray = array("h") # h = signed 16-bit integer
+    bytesArray.frombytes(raw)
+
+    if sys.byteorder == "big": # big-endian
+        bytesArray.byteswap() # WAV file always stores in little-endian order, if it's big-endian, fix bytesArray order
+
+    """
+    bytesArray needs to be reshaped and scaled, for now, it's a flat array of 16-bit
+
+    stereo = [
+              [L0, R0], 
+              [L1, R1], 
+              [L2, R2]
+             ]
+
+    mono = [
+             [S0],
+             [S1],
+             [S2]
+           ]
+
+    scaled for each value in the array (either stereo or mono) from 0 to 1
+    """
+    samples = [
+        [bytesArray[i + c] / scale for c in range(channels)]
+        for i in range(0, len(bytesArray), channels)
+        ]
+    
+    return samples, rate
 
 def save_wav(path, samples, rate):
     """ saves samples as 16-bit PCM """
-    samples = np.asarray(samples, dtype=np.float64)
+    if len(samples) == 0:
+        raise ValueError("No samples to save")
+    
+    if not isinstance(samples[0], (list, tuple)): # if samples variable is flat array (each element are int not list), format it
+        samples = [[s] for s in samples] # mono
+    
+    channels = len(samples[0])
+    clippedSamples = array("h")
 
-    if samples.ndim == 1: # check if it's flat array with no column, shape(n,)
-        samples = samples[:, None] # add 1 dimension for column, shape(n, 1)
+    for frame in samples:
+        if len(frame) != channels:
+            raise ValueError("the number of frame's elements is the same as the one for the channels")
 
-    if samples.ndim != 2:
-        raise ValueError("samples must be 1D (mono) or 2D (stereo)")
+        for value in frame:
+            value = round(value * scale)
 
-    values = np.round(samples * scale)
-    clippedSamples = np.clip(values, minPosition, maxPosition).astype("<i2")
+            if value > maxPosition:
+                value = maxPosition
+            elif value < minPosition:
+                value = minPosition
+
+            clippedSamples.append(value)
+
+    if sys.byteorder == "big":
+        clippedSamples.byteswap()
 
     with wave.open(str(path), "wb") as a:
         a.setsampwidth(2)
         a.setframerate(int(rate))
-        a.setnchannels(clippedSamples.shape[1])
+        a.setnchannels(channels)
         a.writeframes(clippedSamples.tobytes())
 
     print("file saved successfully\n")
