@@ -11,7 +11,6 @@ Bit order: MSB first.
 Bipolar mapping: 0 -> -1, 1 -> +1.
 """
 
-from dataclasses import dataclass
 from typing import Sequence
 
 MAX_MESSAGE_BYTES = 128
@@ -33,14 +32,6 @@ class MessageTooLongError(MessageError):
 
 class InvalidFrameError(MessageError):
     """Raised when a frame is invalid or corrupted."""
-
-
-@dataclass(frozen=True)
-class MessageFrame:
-    text: str
-    payload: bytes
-    bits: list[int]
-    bipolar: list[int]
 
 
 def bytes_to_bits(data: bytes) -> list[int]:
@@ -67,34 +58,6 @@ def bits_to_bytes(bits: Sequence[int]) -> bytes:
         result.append(value)
 
     return bytes(result)
-
-
-def bits_to_bipolar(bits: Sequence[int]) -> list[int]:
-    """Map binary bits to bipolar values."""
-    if any(bit not in (0, 1) for bit in bits):
-        raise MessageError("Bits must contain only 0 and 1.")
-
-    return [1 if bit else -1 for bit in bits]
-
-
-def bipolar_to_bits(values: Sequence[int]) -> list[int]:
-    """Recover binary bits from hard-decision bipolar values."""
-    if any(value not in (-1, 1) for value in values):
-        raise MessageError("Bipolar values must be -1 or +1.")
-
-    return [1 if value == 1 else 0 for value in values]
-
-
-def text_to_bits(text: str) -> list[int]:
-    """Encode UTF-8 text into binary bits."""
-    payload = text.encode("utf-8")
-
-    if len(payload) > MAX_MESSAGE_BYTES:
-        raise MessageTooLongError(
-            f"Message is {len(payload)} bytes; maximum is {MAX_MESSAGE_BYTES} bytes."
-        )
-
-    return bytes_to_bits(payload)
 
 
 def bits_to_text(bits: Sequence[int]) -> str:
@@ -158,28 +121,3 @@ def parse_frame(bits: Sequence[int]) -> str:
     payload_bits = bits[header_size:]
 
     return bits_to_text(payload_bits)
-
-
-def encode_message(text: str) -> MessageFrame:
-    """Convert text into a complete framed bipolar message."""
-    payload = text.encode("utf-8")
-
-    if len(payload) > MAX_MESSAGE_BYTES:
-        raise MessageTooLongError(
-            f"Message is {len(payload)} bytes; maximum is {MAX_MESSAGE_BYTES} bytes."
-        )
-
-    bits = create_frame(text)
-
-    return MessageFrame(
-        text=text,
-        payload=payload,
-        bits=bits,
-        bipolar=bits_to_bipolar(bits),
-    )
-
-
-def decode_message(bipolar: Sequence[int]) -> str:
-    """Recover a message from bipolar frame values."""
-    bits = bipolar_to_bits(bipolar)
-    return parse_frame(bits)
