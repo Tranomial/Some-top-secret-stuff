@@ -45,7 +45,7 @@ def encode(input_path, output_path, text, key, spreading_factor=DEFAULT_SPREADIN
 
     bits = message.create_frame(text)
     samples, rate = audio.load_wav(input_path)
-    flattened = samples.flatten()
+    flattened = [x for row in samples for x in row]
     starts = block_starts(len(flattened), len(bits), key, spreading_factor)
     prng.setUpPrng(key)
     modified = flattened.copy()
@@ -59,6 +59,23 @@ def encode(input_path, output_path, text, key, spreading_factor=DEFAULT_SPREADIN
             chip_end = min(start + spreading_factor, chip_start + CHIP_REPEAT)
             for sample_index in range(chip_start, chip_end):
                 modified[sample_index] += alpha * polarity * chip
+    rows = len(samples)
+    cols = len(samples[0]) if samples else 0
 
-    audio.save_wav(output_path, modified.reshape(samples.shape), rate)
+    reshaped = [
+        modified[i * cols:(i + 1) * cols]
+        for i in range(rows)
+    ]
+    audio.save_wav(output_path, reshaped, rate)
     return bits
+
+def reshape(data: list[float], rows: int) -> list[list[float]]:
+    if rows <= 0 or len(data) % rows != 0:
+        raise ValueError("Invalid reshape dimensions")
+
+    cols = len(data) // rows
+
+    return [
+        data[i * cols:(i + 1) * cols]
+        for i in range(rows)
+    ]

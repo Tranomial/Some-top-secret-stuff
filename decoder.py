@@ -23,7 +23,7 @@ def decode(path="stego_audio.wav", key="my_secret_key", spreading_factor=8192):
     if spreading_factor <= 0:
         raise ValueError("Spreading factor must be positive")
     samples, _ = audio.load_wav(path)
-    samples = samples.flatten()
+    samples = [x for row in samples for x in row]
 
     header_bits = message.SYNC_BITS + message.LENGTH_BITS
     if len(samples) // spreading_factor < header_bits:
