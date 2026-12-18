@@ -7,7 +7,7 @@ minPosition = -32768
 scale = 32768.0 # [minPosition to maxPosition] normalized to [-1, 0.99997]
 
 def load_wav(path):
-    """ returns (samples, sampling rate), samples: float64 in [-1, 1) and shape (frames, channels) """
+    """ returns (samples, sampling rate), samples[frame][channel] is a float in [-1, 1) """
     with wave.open(str(path), "rb") as a:
         if a.getsampwidth() != 2: # 2 bytes == 16 bits
             raise ValueError("file must be 16-bit PCM WAV")
@@ -39,7 +39,7 @@ def load_wav(path):
              [S2]
            ]
 
-    scaled for each value in the array (either stereo or mono) from 0 to 1
+    scaled for each value in the array (either stereo or mono) from -1 to 1
     """
     samples = [
         [bytesArray[i + c] / scale for c in range(channels)]
@@ -53,7 +53,7 @@ def save_wav(path, samples, rate):
     if len(samples) == 0:
         raise ValueError("No samples to save")
     
-    if not isinstance(samples[0], (list, tuple)): # if samples variable is flat array (each element are int not list), format it
+    if not isinstance(samples[0], (list, tuple)): # if samples variable is flat array (each element are float not list), format it
         samples = [[s] for s in samples] # mono
     
     channels = len(samples[0])
@@ -61,7 +61,7 @@ def save_wav(path, samples, rate):
 
     for frame in samples:
         if len(frame) != channels:
-            raise ValueError("the number of frame's elements is the same as the one for the channels")
+            raise ValueError("the number of frame's elements must have the same number of the channels")
 
         for value in frame:
             value = round(value * scale)
