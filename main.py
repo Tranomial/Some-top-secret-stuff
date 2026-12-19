@@ -5,7 +5,7 @@ import json
 
 import decoder
 import encoder
-# import evaluation
+import evaluation
 
 
 def encode_command(args):
@@ -20,15 +20,15 @@ def encode_command(args):
 
     print(f"Encoded audio saved to: {args.output}")
 
-    # if not args.skip_evaluation:
-    #     report = evaluation.evaluate(
-    #         args.input,
-    #         args.output,
-    #         args.message,
-    #         args.key,
-    #         args.spreading_factor,
-    #     )
-    #     print(json.dumps(report, indent=2, ensure_ascii=False))
+    if not args.skip_evaluation:
+        report = evaluation.evaluate(
+            args.input,
+            args.output,
+            args.message,
+            args.key,
+            args.spreading_factor,
+        )
+        print(json.dumps(report, indent=2, ensure_ascii=False))
 
 
 def decode_command(args):

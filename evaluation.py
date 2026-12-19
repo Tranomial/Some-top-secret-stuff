@@ -65,18 +65,27 @@ def evaluate(original_path, stego_path, expected_text, key,
              spreading_factor=8192):
     original, rate = audio.load_wav(original_path)
     stego, stego_rate = audio.load_wav(stego_path)
-    if rate != stego_rate or original.shape != stego.shape:
+    if rate != stego_rate:
         raise ValueError("Original and stego WAV formats do not match")
 
     expected_bits = message.create_frame(expected_text)
+    flattened_original = [x for row in original for x in row]
+    flattened_stego = [x for row in stego for x in row]
     result = {
-        "snr_db": calculate_snr(original.flatten(), stego.flatten()),
+        "snr_db": calculate_snr(flattened_original, flattened_stego),
         "direct_recovery": decoder.decode(stego_path, key, spreading_factor),
     }
 
-    filtered = stego.copy()
-    for channel in range(stego.shape[1]):
-        filtered[:, channel] = low_pass_15khz(stego[:, channel], rate)
+    filtered = [list(row) for row in stego]
+
+    shape = (len(stego), len(stego[0]))
+
+    for channel in range(shape[1]):
+        channel_data = [row[channel] for row in stego]
+        filtered_data = low_pass_15khz(channel_data, rate)
+
+        for i in range(shape[0]):
+            filtered[i][channel] = filtered_data[i]
     with tempfile.TemporaryDirectory() as temporary_directory:
         filtered_path = Path(temporary_directory) / "filtered.wav"
         audio.save_wav(filtered_path, filtered, rate)
